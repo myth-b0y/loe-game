@@ -159,6 +159,6 @@ for(const name of ['main','station']){const prior=AP[name];if(typeof prior==='fu
 
 // Keep the internal candidate version at 0.9.8 while older wrappers may stamp
 // historical version strings into newly rendered screens.
-const sync981=()=>{R.VERSION='0.9.8';if(R.app?.s){R.app.s.version='0.9.8';try{R.save(R.app.s)}catch{}}};
+const sync981=()=>{if(R.V10)return;R.VERSION='0.9.8';if(R.app?.s){R.app.s.version='0.9.8';try{R.save(R.app.s)}catch{}}};
 requestAnimationFrame(sync981);setTimeout(sync981,180);
 })();

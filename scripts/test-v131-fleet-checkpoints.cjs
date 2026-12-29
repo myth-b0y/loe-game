@@ -12,7 +12,7 @@ const v10=read('starship/v10/data.js');
 const loader=read('starship/loader-v9.js');
 const index=read('starship/index.html');
 
-assert(data.includes("P.VERSION='1.3.1'"),'v1.3.1 data version exists');
+assert(data.includes("P.VERSION='1.3.2'"),'v1.3.2 data version exists');
 assert(data.includes('10:5,20:9,30:13'),'checkpoint standard-level table is explicit');
 assert(data.includes("if(mod===0)return v"),'multiples of ten remain canonical checkpoints');
 assert(data.includes("if(mod===1)return v-1"),'legacy 11/21-style checkpoints normalize backward');
@@ -32,7 +32,7 @@ assert(checkpoints.includes("g.wave=Math.max(0,w-1)"),'selected checkpoint begin
 assert(checkpoints.includes("const target=P.standardLevelForWave(w),prep=Math.max(0,target-1)"),'checkpoint prep derives from standard level');
 assert(checkpoints.includes("g._v110Prep={remaining:prep,total:prep,targetLevel:target,v131:true}"),'one real draft is queued per prior standard level');
 assert(checkpoints.includes("g.level=Math.max(1,p.targetLevel-p.remaining+1)"),'prep drafts advance through simulated player levels');
-assert(!checkpoints.includes("Math.floor((w-1)*.33)"),'legacy .33 compensation heuristic is gone from v1.3.1');
+assert(!checkpoints.includes("Math.floor((w-1)*.33)"),'legacy .33 compensation heuristic is gone from v1.3.2');
 
 assert(fleet.includes('P.fireHullWeapon'),'two-crew supports own an independent hull-gun channel');
 assert(fleet.includes('u._v131HullCd'),'hull guns have an independent cooldown');
@@ -49,15 +49,15 @@ assert(fleet.includes('(g.shots?.length||0)<420'),'fleet projectile generation h
 assert(fleet.includes("X.effectSum?.(this,'supportDefense')"),'Formation Lock reduces support damage');
 assert(fleet.includes("X.effectSum?.(this,'supportRespawn')"),'Rapid Recovery affects support rebuild time');
 
-assert(v10.includes('V.SAVE_SCHEMA=8'),'v1.3.1 does not change persistent save schema');
-assert(loader.includes("const V='13.1.0'"),'loader cache key is v1.3.1');
+assert(v10.includes('V.SAVE_SCHEMA=8'),'v1.3.2 does not change persistent save schema');
+assert(loader.includes("const V='13.2.0'"),'loader cache key is v1.3.2');
 assert(loader.includes("v12='./v12/'"),'loader declares removable v12 patch layer');
 for(const f of ['data.js','checkpoints.js','fleet.js','ui.js'])assert(loader.includes("v12+'"+f+"'"),'loader includes v12 '+f);
-assert(loader.indexOf("v11+'ui.js'")<loader.indexOf("v12+'data.js'"),'v1.3.1 loads strictly after known-good v1.3.0');
-assert(loader.includes("window.SR.VERSION='1.3.1'"),'final runtime is v1.3.1');
-assert(loader.includes("version='1.3.1'"),'save display version is v1.3.1 without schema bump');
-assert(index.includes('loader-v9.js?v=13.1.0'),'HTML cache key is v1.3.1');
-assert(ui.includes("R.VERSION='1.3.1'"),'visible runtime label is v1.3.1');
+assert(loader.indexOf("v11+'ui.js'")<loader.indexOf("v12+'data.js'"),'v1.3.2 loads strictly after known-good v1.3.0');
+assert(loader.includes("window.SR.VERSION='1.3.2'"),'final runtime is v1.3.2');
+assert(loader.includes("version='1.3.2'"),'save display version is v1.3.2 without schema bump');
+assert(index.includes('loader-v9.js?v=13.2.0'),'HTML cache key is v1.3.2');
+assert(ui.includes("R.VERSION='1.3.2'"),'visible runtime label is v1.3.2');
 assert(css.includes('.v131Selected'),'selected checkpoint has a dedicated visual state');
 
 // Execute the small data layer to prove checkpoint standards and Unique extension.
@@ -70,6 +70,6 @@ assert.strictEqual(P.standardLevelForWave(20),9);
 assert.strictEqual(P.standardLevelForWave(30),13);
 assert.strictEqual(P.standardLevelForWave(110),45,'deep checkpoints continue the explicit four-level-per-sector standard');
 assert.deepStrictEqual(P.normalizeCheckpoints({checkpoints:[1,9,11,19,20,31]}).checkpoints,[1,10,20,30]);
-assert.strictEqual(X.UNIQUES.length,3,'v1.3.1 adds three fleet-command Uniques');
+assert.strictEqual(X.UNIQUES.length,3,'v1.3.2 adds three fleet-command Uniques');
 
-console.log('v1.3.1 validated: checkpoint selection, standard prep, dual-channel supports, Fleet Echo, rollback-safe schema');
+console.log('v1.3.2 validated: checkpoint selection, standard prep, dual-channel supports, Fleet Echo, rollback-safe schema');

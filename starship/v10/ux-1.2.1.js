@@ -98,12 +98,14 @@ V.runAiDraftDecision=(g,{fast=false}={})=>{
  let step=0;
  const cancel=()=>{g._v121AutoPickPending=false;g._v120AutoPickPending=false;clearAiCursor();document.querySelectorAll('.v121AutoDraft').forEach(b=>b.disabled=false)};
  const advance=()=>{
+   if(g.dead||R.game!==g)return;
    if(g._v110Offer!==offer){cancel();return}
    clearAiCursor();const idx=sequence[step],button=buttons[idx]||draftButtons()[idx],final=step===sequence.length-1;
    if(button){button.classList.add(final?'v121AiFinal':'v121AiCursor');button.setAttribute('aria-selected',final?'true':'false')}
    aiSound(g,final,idx);step++;
    if(final){
      setTimeout(()=>{
+       if(g.dead||R.game!==g)return;
        if(g._v110Offer!==offer){cancel();return}
        g._v121AutoPickPending=false;g._v120AutoPickPending=false;
        V.applyChoice(g,winner.q,{prep:!!offer.opt?.prep});
@@ -167,5 +169,5 @@ V.syncVersionLabel=()=>{
 let versionFrame=0;
 const scheduleVersionSync=()=>{if(document.body.classList.contains('combat')||versionFrame)return;versionFrame=requestAnimationFrame(()=>{versionFrame=0;V.syncVersionLabel()})};
 const appRoot=document.getElementById('app');if(appRoot)new MutationObserver(scheduleVersionSync).observe(appRoot,{childList:true,subtree:true,characterData:true});
-V.syncVersionLabel();setTimeout(V.syncVersionLabel,300);setTimeout(V.syncVersionLabel,800);
+V.syncVersionLabel();setTimeout(()=>V.syncVersionLabel(),300);setTimeout(()=>V.syncVersionLabel(),800);
 })();

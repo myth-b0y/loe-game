@@ -1,8 +1,8 @@
 (()=>{
 'use strict';
-const R=window.SR,V=R?.V10,X=R?.V130;if(!R?.Game||!V||!X)throw new Error('V1.3.1 data requires v1.3 runtime');
+const R=window.SR,V=R?.V10,X=R?.V130;if(!R?.Game||!V||!X)throw new Error('V1.3.2 data requires v1.3 runtime');
 const P=R.V131=R.V131||{};
-P.VERSION='1.3.1';
+P.VERSION='1.3.2';
 P.FLEET_ECHO_BASE=.42;
 P.STANDARD_LEVELS={1:1,10:5,20:9,30:13,40:17,50:21,60:25,70:29,80:33,90:37,100:41};
 P.standardLevelForWave=w=>{

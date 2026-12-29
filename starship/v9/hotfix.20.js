@@ -53,11 +53,11 @@ const reconcile=s=>{
     s.supportStock[d.id]=Math.max(stockAt(s.supportStock,d.id),deployed,legacy);
   }
   for(const c of s.crew){if(c.assigned==null)c.assigned=!!c.assignment&&c.assignment!=='reserve'}
-  s.version='0.9.9';return s;
+  return s;
 };
 
 const migrate20=R.migrate;
-R.migrate=s=>reconcile(migrate20?.(s)||s);
+R.migrate=s=>{const save=reconcile(migrate20?.(s)||s);if(save)save.version='0.9.9';return save};
 R.effectiveFlightDevelopment=effectiveFlight;
 R.foundationSupportCapacity=s=>{
   s=reconcile(s);if(!s)return 0;

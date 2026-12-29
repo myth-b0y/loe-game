@@ -117,5 +117,5 @@ V.syncVersionLabel=()=>{
    if(/^(?:VERSION\s*)?V?(?:0\.9\.9|1\.1\.0)$/i.test(t))el.textContent=t.toUpperCase().startsWith('VERSION')?'VERSION 1.2.0':(t.toLowerCase().startsWith('v')?'v1.2.0':'1.2.0');
  }
 };
-V.syncVersionLabel();setTimeout(V.syncVersionLabel,0);setTimeout(V.syncVersionLabel,250);
+V.syncVersionLabel();setTimeout(()=>V.syncVersionLabel(),0);setTimeout(()=>V.syncVersionLabel(),250);
 })();

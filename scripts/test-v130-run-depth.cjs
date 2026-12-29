@@ -34,12 +34,12 @@ assert(ui.includes('v130Unique'),'Unique cards have a dedicated visual class');
 assert(ui.includes('v130BuildExtras'),'Build screen shows Luck, Uniques and Modules');
 assert(css.includes('.v130Unique'),'purple Unique styling exists');
 assert(css.includes('.v130Wide'),'4/5-card drafts have compact overflow layout');
-assert(/const V='13\.[01]\.0'/.test(loader),'loader cache key remains in the v1.3 line');
+assert(/const V='13\.[012]\.0'/.test(loader),'loader cache key remains in the v1.3 line');
 assert(loader.includes("v11='./v11/'"),'loader declares removable v11 layer');
 for(const f of ['data.js','rewards.js','modules.js','targeting.js','ui.js'])assert(loader.includes("v11+'"+f+"'"),`loader includes ${f}`);
-assert(/window\.SR\.VERSION='1\.3\.[01]'/.test(loader),'later v1.3 runtime retains the v1.3 systems');
-assert(/version='1\.3\.[01]'/.test(loader),'save display version remains in the v1.3 line without schema bump');
-assert(/loader-v9\.js\?v=13\.[01]\.0/.test(index),'HTML cache key remains in the v1.3 line');
+assert(/window\.SR\.VERSION='1\.3\.[012]'/.test(loader),'later v1.3 runtime retains the v1.3 systems');
+assert(/version='1\.3\.[012]'/.test(loader),'save display version remains in the v1.3 line without schema bump');
+assert(/loader-v9\.js\?v=13\.[012]\.0/.test(index),'HTML cache key remains in the v1.3 line');
 
 // Execute the reward engine against a minimal canonical v10 runtime.
 global.document={querySelector:()=>null};
@@ -97,3 +97,73 @@ assert.strictEqual(X.draftWidth(game),4,'Wideband Oracle guarantees at least fou
 Math.random=oldRandom;
 
 console.log('v1.3 run depth validated: rollback-safe state, rank jumps, Luck, Uniques, Banish, Modules, fleet targeting');
+
+// Regression: the prep transition used to return undefined, rolling back only
+// the rank while leaving history, category locks and the level counter advanced.
+for(const file of ['data','checkpoints']){
+ vm.runInThisContext(read('starship/v12/'+file+'.js'),{filename:'v12-'+file+'.js'});
+}
+const draft=R.game=Object.assign(new R.Game(),{
+ s:game.s,h:game.h,mods:{damage:1},cards:[],level:1,rerolls:2,paused:true,count:999,
+ _v110Prep:{remaining:4,total:4,targetLevel:5,v131:true}
+});
+const queue=[],originalTimer=global.setTimeout,roll=V.rollOffer;
+const choices=[
+ {kind:'path',id:'ricochet',rank:1},
+ {kind:'core',id:'damage',rank:2},
+ {kind:'unique',id:'fortuneCircuit'},
+ {kind:'path',id:'ricochet',rank:7}
+];
+try{
+ global.setTimeout=fn=>queue.push(fn);
+ V.rollOffer=()=>[{...choices[draft.level-2]}];
+ V.startPrep(draft);
+ const stale=draft._v110Offer.picks[0];
+ draft.v110Reroll();
+ assert(!V.applyChoice(draft,stale,{prep:true}),'a replaced offer cannot be selected');
+ for(const [i,expected] of choices.entries()){
+   const {picks:[pick],opt}=draft._v110Offer;
+   assert.deepStrictEqual(pick,expected);
+   assert.strictEqual(draft.level,i+2);
+   assert.strictEqual(V.applyChoice(draft,pick,opt),true);
+   assert.strictEqual(V.applyChoice(draft,pick,opt),false,'rapid second click ignored');
+   assert.strictEqual(draft.cardState.history.length,i+1);
+   assert.strictEqual(draft._v110Prep.remaining,3-i);
+   assert.strictEqual(draft.paused,true);
+   assert.strictEqual(draft.cardState.categories.autocannon,'ricochet');
+   assert.strictEqual(V.rawRank(draft,'ricochet'),i===3?7:1);
+   if(i>=1){
+     assert.strictEqual(V.coreRank(draft,'damage'),2);
+     assert.strictEqual(draft.mods.damage,1+V.coreValue(draft,'damage'));
+   }
+   if(i>=2)assert(X.hasUnique(draft,'fortuneCircuit'));
+   assert.strictEqual(queue.length,1);
+   queue.shift()();
+ }
+ assert.strictEqual(draft.level,5);
+ assert.strictEqual(draft.count,3);
+ assert(!draft._v110Prep&&!draft.paused&&!draft._v110Offer);
+ assert(V.applyChoice(draft,{kind:'core',id:'damage',rank:3}));
+ assert.strictEqual(V.coreRank(draft,'damage'),3,'first live upgrade builds on prep');
+
+ // A displayed Evolution owns completion. No second fallback timer or lost pick.
+ draft._v110Prep={remaining:1,total:1,targetLevel:2,v131:true};
+ draft.cardState.paths.hunter=7;
+ V.checkReady(draft);
+ let complete;
+ V.renderEvolution=(g,e,fresh,done)=>{complete=done};
+ V.startPrep(draft);
+ assert.strictEqual(queue.length,0);
+ assert(draft.cardState.evolutions.packfire);
+ complete();
+ assert.strictEqual(draft._v110Prep.remaining,1);
+ assert(draft._v110Offer);
+ V.rollOffer=()=>[];
+ draft._v110Offer=null;
+ V.startPrep(draft);
+ queue.shift()();
+ assert(!draft._v110Prep&&!draft.paused,'empty pool releases the launch');
+}finally{
+ global.setTimeout=originalTimer;V.rollOffer=roll;
+}
+console.log('Checkpoint rank retention, single selection, Evolution and countdown passed');

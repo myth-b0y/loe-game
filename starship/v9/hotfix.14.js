@@ -205,8 +205,8 @@ if(fx99)GP.v984Fx=function(...args){const out=fx99.apply(this,args);if(this._v98
 // ---------------------------------------------------------------------------
 // Version sync after older layers stamp their historical runtime numbers.
 // ---------------------------------------------------------------------------
-const syncVersion99=()=>{R.VERSION='0.9.9';if(R.app?.s){R.app.s.version='0.9.9';try{R.save?.(R.app.s)}catch{}}if(!document.body)return;const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode()))if(n.nodeValue&&/0\.9\.8/.test(n.nodeValue))n.nodeValue=n.nodeValue.replace(/0\.9\.8/g,'0.9.9')};
-for(const k of ['main','station','settings','slots']){const fn=AP[k];if(typeof fn==='function')AP[k]=function(...args){R.VERSION='0.9.9';const out=fn.apply(this,args);queueMicrotask(syncVersion99);return out}}
+const syncVersion99=()=>{if(R.V10)return;R.VERSION='0.9.9';if(R.app?.s){R.app.s.version='0.9.9';try{R.save?.(R.app.s)}catch{}}if(!document.body)return;const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode()))if(n.nodeValue&&/0\.9\.8/.test(n.nodeValue))n.nodeValue=n.nodeValue.replace(/0\.9\.8/g,'0.9.9')};
+for(const k of ['main','station','settings','slots']){const fn=AP[k];if(typeof fn==='function')AP[k]=function(...args){if(R.V10)return fn.apply(this,args);R.VERSION='0.9.9';const out=fn.apply(this,args);queueMicrotask(syncVersion99);return out}}
 queueMicrotask(syncVersion99);
 
 })();

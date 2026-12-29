@@ -10,12 +10,55 @@ const choiceKey=q=>`${q?.kind||''}:${q?.id||''}:${q?.rank||''}`;
 const currentRank=(g,q)=>q.kind==='path'?Math.max(0,Number(V.rawRank?.(g,q.id))||0):q.kind==='core'?Math.max(0,Number(V.coreRank?.(g,q.id))||0):0;
 const symbolCounts=g=>{const m={};for(const q of V.ownedSymbols?.(g)||[])m[q]=(m[q]||0)+1;return m};
 
+V.showPrepPick=(g,q,p)=>{
+ const shell=$('#cards .prepDraft');if(!shell)return 0;
+ if(shell.querySelector(':focus-visible'))shell.dataset.keyboard='true';
+ shell.inert=true;
+ const last=!p.remaining;
+ shell.classList.add('prepLeaving');
+ const selected=[...shell.querySelectorAll('.v110DraftCard')].find(el=>el.dataset.v120Choice===choiceKey(q));
+ selected?.classList.add('prepSelected');
+ const d=V.describeChoice(g,q);
+ p.lastPick=d.name+' '+(q.kind==='unique'?'✦':rankName(q.rank));
+ shell.querySelector('.prepReceipt').textContent='✓ '+p.lastPick;
+ shell.querySelector('.prepTrack i').style.width=((p.total-p.remaining)/p.total*100)+'%';
+ if(last){
+   shell.querySelector('.prepCount').textContent='BUILD READY';
+   shell.classList.add('prepReady');
+ }
+ return last?330:window.matchMedia('(prefers-reduced-motion: reduce)').matches?80:135;
+};
+
 V.renderDraft=(g,picks,opt={})=>{
  const root=$('#cards');if(!root)return;const owned=symbolCounts(g),prep=!!opt.prep,luck=X.luck(g),ban=X.banishAvailable(g);
- root.innerHTML='';root.classList.add('show','v110Show');
- const shell=E('div',`v110Draft v130Draft ${picks.length>3?'v130Wide':''}`);shell.style.setProperty('--draft-count',String(picks.length));
- const head=E('header','v110DraftHead v130DraftHead',`<span><small>${prep?`CHECKPOINT PREP ${opt.prepIndex||1} / ${opt.prepTotal||1}`:'LEVEL '+(g.level||1)}</small><b>${prep?'PREP BUILD':'CHOOSE UPGRADE'}</b></span><span class="v130DraftMeta"><i>✦ ${luck}</i><i>⊘ ${ban}</i></span>`);shell.append(head);
- const strip=E('div','v110Symbols');for(const [sym,n] of Object.entries(owned))for(let i=0;i<n;i++){const z=E('i','v110OwnedSymbol',esc(sym));z.dataset.symbol=sym;strip.append(z)}if(!strip.children.length)strip.append(E('span','v110NoSymbols','◇'));shell.append(strip);
+ root.classList.add('show','v110Show');
+ const shell=(prep&&root.querySelector('.prepDraft'))||E('div','v110Draft v130Draft');
+ const hadFocus=shell.querySelector(':focus-visible')||shell.dataset.keyboard==='true';
+ delete shell.dataset.keyboard;
+ shell.inert=false;
+ shell.classList.remove('prepLeaving','prepReady');
+ shell.classList.toggle('v130Wide',picks.length>3);
+ shell.style.setProperty('--draft-count',String(picks.length));
+ if(!shell.parentNode){
+   const head=E('header','v110DraftHead v130DraftHead');
+   shell.append(head);
+   if(prep){
+     shell.classList.add('prepDraft');
+     head.innerHTML='<span><small></small><b class="prepCount"></b></span><span class="v130DraftMeta"></span>';
+     shell.append(E('div','prepTrack','<i></i>'));
+     const receipt=E('div','prepReceipt');receipt.setAttribute('role','status');shell.append(receipt);
+   }
+   root.replaceChildren(shell);
+ }
+ const meta=`<i title="Luck">✦ ${luck}</i><i title="Banish">⊘ ${ban}</i>`;
+ if(prep){
+   shell.querySelector('small').textContent=`WAVE ${g.startCheckpoint}  ·  LEVEL ${g.level}`;
+   shell.querySelector('.prepCount').textContent=`PICK ${opt.prepIndex} / ${opt.prepTotal}`;
+   shell.querySelector('.v130DraftMeta').innerHTML=meta;
+   shell.querySelector('.prepTrack i').style.width=((opt.prepIndex-1)/opt.prepTotal*100)+'%';
+   shell.querySelector('.prepReceipt').textContent=g._v110Prep.lastPick?'✓ '+g._v110Prep.lastPick:'PREPARE YOUR BUILD';
+ }else shell.querySelector('header').innerHTML=`<span><small>LEVEL ${g.level||1}</small><b>CHOOSE UPGRADE</b></span><span class="v130DraftMeta">${meta}</span>`;
+ const strip=E('div','v110Symbols');for(const [sym,n] of Object.entries(owned))for(let i=0;i<n;i++){const z=E('i','v110OwnedSymbol',esc(sym));z.dataset.symbol=sym;strip.append(z)}if(!strip.children.length)strip.append(E('span','v110NoSymbols','◇'));
  const row=E('div','v110DraftCards v130DraftCards');
  picks.forEach((q,index)=>{
    const d=V.describeChoice(g,q),match=q.kind==='path'&&d.symbol&&owned[d.symbol]>0,classes=['card','v110DraftCard'];if(q.kind==='core')classes.push('v110Core','v120CoreCard');else if(q.kind==='unique')classes.push('v130Unique');else classes.push(rankClass(q.rank));if(match)classes.push('v110Match');
@@ -25,9 +68,13 @@ V.renderDraft=(g,picks,opt={})=>{
    if(X.canBanish(g,q)){const bx=E('button','v130Banish','⊘');bx.type='button';bx.setAttribute('aria-label','Banish '+d.name+' for this run');bx.onclick=ev=>{ev.stopPropagation();X.banishChoice(g,q,index)};card.append(bx)}
    row.append(card);if(match)for(const o of strip.querySelectorAll('.v110OwnedSymbol'))if(o.dataset.symbol===d.symbol)o.classList.add('v110Match');
  });
- shell.append(row);
  const foot=E('footer','v110DraftFoot');const free=X.freeRerollReady(g),rer=E('button','v110DraftTool',free?'↻ <b>FREE</b>':`↻ <b>${Math.max(0,g.rerolls||0)}</b>`);rer.disabled=!free&&(g.rerolls||0)<=0;rer.onclick=()=>g.v110Reroll?.();foot.append(rer);
- const auto=E('button','v110DraftTool v121AutoDraft',prep?'AUTO PREP':'AUTO');auto.onclick=()=>g.autoChoose?.();foot.append(auto);shell.append(foot);root.append(shell);
+ const auto=E('button','v110DraftTool v121AutoDraft',prep?'AUTO PREP':'AUTO');auto.onclick=()=>g.autoChoose?.();foot.append(auto);
+ for(const el of [strip,row,foot]){
+   const old=shell.querySelector('.'+el.classList[0]);
+   if(old)old.replaceWith(el);else shell.append(el);
+ }
+ if(hadFocus)row.querySelector('button')?.focus({preventScroll:true});
 };
 
 // Add Luck, Uniques and run-only Modules to the existing Build sheet without
@@ -48,5 +95,5 @@ V.syncVersionLabel=()=>{
  const root=document.getElementById('app');if(!root)return;
  for(const el of root.querySelectorAll('*')){if(el.children.length)continue;const t=String(el.textContent||'').trim();if(/^(?:VERSION\s*)?V?\d+\.\d+\.\d+$/i.test(t)){if(/^VERSION/i.test(t))el.textContent='VERSION 1.3.0';else if(/^V/i.test(t))el.textContent='v1.3.0';else el.textContent='1.3.0'}}
 };
-V.syncVersionLabel();setTimeout(V.syncVersionLabel,0);setTimeout(V.syncVersionLabel,300);setTimeout(V.syncVersionLabel,800);
+V.syncVersionLabel();setTimeout(()=>V.syncVersionLabel(),0);setTimeout(()=>V.syncVersionLabel(),300);setTimeout(()=>V.syncVersionLabel(),800);
 })();

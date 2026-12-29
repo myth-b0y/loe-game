@@ -9,7 +9,7 @@ R.migrate=s=>P.normalizeCheckpoints(migrate130(s));
 
 const prepStart130=V.startPrep;
 V.startPrep=g=>{
- const p=g?._v110Prep;if(p?.v131){
+ const p=g?._v110Prep;if(p?.v131&&p.remaining>0&&!g.cardState?.evolutionQueue.length){
    g.level=Math.max(1,p.targetLevel-p.remaining+1);
  }
  return prepStart130(g);
@@ -21,7 +21,7 @@ AP.startAtCheckpoint=function(w){
  const g=new R.Game(this,this.s);R.game=g;g.startCheckpoint=w;g.wave=Math.max(0,w-1);g.count=999;g.sectorMap={};
  const target=P.standardLevelForWave(w),prep=Math.max(0,target-1);
  if(prep){
-   g.level=1;g.xp=0;if(Number.isFinite(g.next))g.next=P.nextXpForLevel(target,w);
+   g.paused=true;g.level=1;g.xp=0;if(Number.isFinite(g.next))g.next=P.nextXpForLevel(target,w);
    g._v110Prep={remaining:prep,total:prep,targetLevel:target,v131:true};
    setTimeout(()=>V.startPrep(g),80);
  }else{g.level=1;g.xp=0;g.count=3}

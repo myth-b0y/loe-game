@@ -114,17 +114,19 @@ V.applyChoice=(g,q,opt={})=>{
  }else return false;
  if(Array.isArray(g.cards))g.cards.push(`v110:${q.kind}:${q.id}:${q.rank||''}`);
  V.checkReady(g);R.audio?.play?.('level');
- if(opt.prep)return V.finishPrepStep(g);
- V.closeDraft(g);return true;
+ // A successful pick stays committed regardless of the transition's return value.
+ if(opt.prep)V.finishPrepStep(g,q);
+ else V.closeDraft(g);
+ return true;
 };
 
 V.closeDraft=g=>{const c=document.querySelector('#cards');if(c){c.classList.remove('show','v110Show');c.innerHTML=''}g._v110Offer=null;g.paused=false};
 V.openOffer=(g,opt={})=>{
  V.initState(g);V.snapshotCapabilities(g);V.checkReady(g);
- if(g.cardState.evolutionQueue.length){return V.resolveNextEvolution(g,()=>{if(opt.prep)V.finishPrepStep(g,true);else{g.paused=false}})}
- const picks=V.rollOffer(g);if(!picks.length){if(opt.prep)V.finishPrepStep(g,true);else g.paused=false;return}
+ if(g.cardState.evolutionQueue.length){return V.resolveNextEvolution(g,()=>{if(opt.prep)V.startPrep(g);else{g.paused=false}})}
+ const picks=V.rollOffer(g);if(!picks.length){if(opt.prep)V.finishPrepStep(g);else g.paused=false;return}
  g.paused=true;g._v110Offer={picks,opt};V.renderDraft?.(g,picks,opt);
- if(g.autoMode)setTimeout(()=>g.autoChoose?.(),100);
+ if(g.autoMode)setTimeout(()=>{if(g._v110Offer?.picks===picks&&!g.dead&&R.game===g)g.autoChoose?.()},100);
 };
 
 V.discover=(g,e)=>{if(!g?.s||!e)return;g.s.cardCodex=g.s.cardCodex||{};g.s.cardCodex.evolutions=g.s.cardCodex.evolutions||{};const fresh=!g.s.cardCodex.evolutions[e.id];g.s.cardCodex.evolutions[e.id]=true;try{R.save?.(g.s)}catch{}return fresh};
@@ -132,7 +134,10 @@ V.resolveNextEvolution=(g,done)=>{
  const st=V.initState(g),id=st.evolutionQueue.shift(),e=V.EVO_BY_ID[id];if(!e){done?.();return}
  st.evolutions[id]=true;for(const p of e.sources)st.consumedPaths[p]=true;st.history.push({t:'evolution',id,level:g.level||1});
  const fresh=V.discover(g,e);if(Array.isArray(g.cards))g.cards.push('v110:evolution:'+id);
- g.paused=true;V.renderEvolution?.(g,e,fresh,()=>{V.recomputeCore(g);done?.()})||setTimeout(()=>{V.recomputeCore(g);done?.()},50);
+ g.paused=true;
+ const finish=()=>{V.recomputeCore(g);done?.()};
+ if(V.renderEvolution)V.renderEvolution(g,e,fresh,finish);
+ else setTimeout(finish,50);
 };
 
 V.scoreChoice=(g,q)=>{
@@ -156,12 +161,22 @@ const oldUse=GP.useTactical;
 if(oldUse)GP.useTactical=function(i,...args){const before=Number(this.activeCd?.[i])||0,out=oldUse.call(this,i,...args),after=Number(this.activeCd?.[i])||0;if(after>before&&this.cardState)this.activeCd[i]=after*V.tacticalCooldownMultiplier(this);return out};
 
 V.startPrep=g=>{
- const p=g._v110Prep;if(!p)return;
+ const p=g._v110Prep;if(!p||g.dead||R.game!==g)return;
  g.paused=true;
- if(p.remaining<=0){g._v110Prep=null;g.paused=false;g.count=3;return}
+ // A fusion is automatic. It mustn't spend a pick, even on the last level.
+ if(g.cardState?.evolutionQueue.length)return V.resolveNextEvolution(g,()=>V.startPrep(g));
+ if(p.remaining<=0){
+   g._v110Prep=null;V.closeDraft(g);g.count=3;return;
+ }
  const idx=p.total-p.remaining+1;V.openOffer(g,{prep:true,prepIndex:idx,prepTotal:p.total});
 };
-V.finishPrepStep=(g,wasEvolution=false)=>{const p=g._v110Prep;if(!p){V.closeDraft(g);return}const c=document.querySelector('#cards');if(c){c.classList.remove('show','v110Show');c.innerHTML=''}p.remaining=Math.max(0,p.remaining-1);g._v110Offer=null;if(p.remaining<=0){g._v110Prep=null;g.paused=false;g.count=3;return}setTimeout(()=>V.startPrep(g),wasEvolution?100:55)};
+V.finishPrepStep=(g,q)=>{
+ const p=g._v110Prep;if(!p)return;
+ g._v110Offer=null;
+ p.remaining=Math.max(0,p.remaining-1);
+ const delay=q?V.showPrepPick?.(g,q,p):0;
+ setTimeout(()=>{if(g._v110Prep===p)V.startPrep(g)},delay||0);
+};
 
 if(AP){
  AP.startAtCheckpoint=function(w){

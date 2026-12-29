@@ -101,11 +101,14 @@ V.describeChoice=(g,q)=>{
 
 const apply121=V.applyChoice;
 V.applyChoice=(g,q,opt={})=>{
+ if(opt.prep&&(!g._v110Offer?.opt?.prep||!g._v110Offer.picks.includes(q)||g.dead||R.game!==g))return false;
  if(!q)return false;const run=X.ensure(g),st=V.initState(g);
  if(q.kind==='unique'){
    const u=X.UNIQUE_BY_ID[q.id];if(!u||run.uniques[q.id]||X.isBanished(g,q))return false;
    run.uniques[q.id]=true;st.history.push({t:'unique',id:q.id,level:g.level||1});if(Array.isArray(g.cards))g.cards.push(`v130:unique:${q.id}`);
-   X.onUniqueAdded?.(g,u);R.audio?.play?.('level');if(opt.prep)return V.finishPrepStep(g);V.closeDraft(g);return true;
+   X.onUniqueAdded?.(g,u);R.audio?.play?.('level');
+   if(opt.prep)V.finishPrepStep(g,q);else V.closeDraft(g);
+   return true;
  }
  if(q.kind!=='path'&&q.kind!=='core')return apply121(g,q,opt);
  const isPath=q.kind==='path',current=isPath?rawRank(g,q.id):coreRank(g,q.id),target=clamp(Math.max(current+1,Number(q.rank)||current+1),1,7);
@@ -120,12 +123,15 @@ V.applyChoice=(g,q,opt={})=>{
 };
 
 X.banishChoice=(g,q,index)=>{
- if(!X.canBanish(g,q)||g._v121AutoPickPending)return false;const run=X.ensure(g),offer=g._v110Offer;if(!offer?.picks?.length)return false;
- run.banished[key(q)]=true;run.banishSpent=(run.banishSpent||0)+1;R.audio?.play?.('reroll');
+ if(!X.canBanish(g,q)||g._v121AutoPickPending)return false;const run=X.ensure(g),offer=g._v110Offer;if(offer?.picks?.[index]!==q)return false;
+ run.banished[key(q)]=true;
  const kept=offer.picks.filter((_,i)=>i!==index),used=new Set(kept.map(key));let replacement=null;
  for(let tries=0;tries<6&&!replacement;tries++)replacement=V.rollOffer(g).find(x=>!used.has(key(x))&&!X.isBanished(g,x))||null;
- if(replacement){const next=kept.slice();next.splice(Math.min(index,next.length),0,replacement);offer.picks=next}
- else offer.picks=V.rollOffer(g);
+ // Never spend the player's last available choice on a failed replacement.
+ if(!replacement&&!kept.length){delete run.banished[key(q)];return false}
+ if(replacement)kept.splice(index,0,replacement);
+ offer.picks=kept;
+ run.banishSpent=(run.banishSpent||0)+1;R.audio?.play?.('reroll');
  V.renderDraft?.(g,offer.picks,offer.opt);return true;
 };
 
@@ -145,9 +151,10 @@ V.scoreChoice=(g,q)=>{
 
 X.freeRerollReady=g=>X.effectFlag(g,'freeReroll')&&X.ensure(g).freeRerollWave!==(g.wave||0);
 GP.v110Reroll=function(){
- if(!this._v110Offer)return;const free=X.freeRerollReady(this);if(!free&&(this.rerolls||0)<=0)return;
+ if(!this._v110Offer||this._v121AutoPickPending)return;const free=X.freeRerollReady(this);if(!free&&(this.rerolls||0)<=0)return;
+ const picks=V.rollOffer(this);if(!picks.length)return;
  if(free)X.ensure(this).freeRerollWave=this.wave||0;else this.rerolls--;
- R.audio?.play?.('reroll');const picks=V.rollOffer(this);this._v110Offer.picks=picks;V.renderDraft?.(this,picks,this._v110Offer.opt);
+ R.audio?.play?.('reroll');this._v110Offer.picks=picks;V.renderDraft?.(this,picks,this._v110Offer.opt);
 };
 
 const auto121=GP.autoChoose;
@@ -157,7 +164,8 @@ GP.autoChoose=function(){
    const scored=o.picks.map((q,i)=>({q,i,s:V.scoreChoice(this,q)})).sort((a,b)=>b.s-a.s),best=scored[0],worst=scored[scored.length-1];
    const committed=Object.keys(V.initState(this).categories||{}).length;
    if(committed>=2&&best&&worst&&best.s-worst.s>80&&worst.s<16&&X.canBanish(this,worst.q)){
-     X.banishChoice(this,worst.q,worst.i);return setTimeout(()=>auto121.call(this),90);
+     X.banishChoice(this,worst.q,worst.i);
+     if(this._v110Offer!==o)return;
    }
  }
  return auto121.call(this);

@@ -49,7 +49,7 @@ AP.startAtCheckpoint=function(w){
 };
 
 // Final version stamp and migration refresh.
-const stamp=()=>{R.VERSION='0.9.9';if(R.app?.s){R.app.s=R.migrate(R.app.s);try{R.save(R.app.s)}catch{}}};
+const stamp=()=>{if(!R.V10)R.VERSION='0.9.9';if(R.app?.s){R.app.s=R.migrate(R.app.s);try{R.save(R.app.s)}catch{}}};
 requestAnimationFrame(stamp);setTimeout(stamp,260);
 if(R.app&&!document.body.classList.contains('combat'))setTimeout(()=>{try{R.app.station(R.app.tab||'ship')}catch{}},40);
 })();

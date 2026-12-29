@@ -24,7 +24,10 @@ V.renderEvolution=(g,e,fresh,done)=>{
  const root=$('#cards');if(!root){done?.();return}root.innerHTML='';root.classList.add('show','v110Show','v110EvolutionShow');
  const a=V.PATH_BY_ID[e.sources[0]],b=V.PATH_BY_ID[e.sources[1]],box=E('div','v110Evolution');
  box.innerHTML=`<small>${fresh?'NEW RECIPE DISCOVERED':'EVOLUTION'}</small><div class="v110Fuse"><div class="card v110Source"><i>${esc(e.symbol)}</i><b>${esc(a.name)}</b><em>MAX</em></div><span>${esc(e.symbol)}</span><div class="card v110Source"><i>${esc(e.symbol)}</i><b>${esc(b.name)}</b><em>MAX</em></div></div><div class="card v110EvolutionCard"><i>${esc(e.symbol)}</i><small>EVOLUTION</small><b>${esc(e.name)}</b><p>${esc(e.desc)}</p></div>`;
- root.append(box);requestAnimationFrame(()=>box.classList.add('go'));setTimeout(()=>{root.classList.remove('show','v110Show','v110EvolutionShow');root.innerHTML='';done?.()},1550);
+ root.append(box);requestAnimationFrame(()=>box.classList.add('go'));setTimeout(()=>{
+   if(!box.isConnected||R.game!==g||g.dead)return;
+   root.classList.remove('show','v110Show','v110EvolutionShow');root.innerHTML='';done?.();
+ },1550);
 };
 
 const buildEntries=g=>{

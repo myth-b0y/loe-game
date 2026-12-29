@@ -8,3 +8,51 @@
 .v131LaunchConfirm{min-height:50px}
 .v131FleetMuzzle{filter:drop-shadow(0 0 4px rgba(210,245,255,.5))}
 @media(max-width:480px){.v131CheckpointGrid{grid-template-columns:repeat(2,1fr)}.v131LaunchActions{grid-template-columns:1fr 1.2fr}}
+/* Checkpoint draft. Keep the header and meter anchored as the offer changes. */
+.prepDraft{min-width:0;gap:10px;font-variant-numeric:tabular-nums;grid-template-columns:minmax(0,1fr)}
+.prepDraft .v130DraftHead{text-align:left;align-items:center}
+.prepDraft .v130DraftHead small{color:#8fe8fb;opacity:1;line-height:1.8}
+.prepDraft .prepCount{font-size:22px;letter-spacing:.06em}
+.prepDraft .v130DraftMeta i{font-size:11px;padding:6px 9px}
+.prepTrack{height:4px;background:#1c3644;border-radius:4px}
+.prepTrack i{display:block;height:100%;background:#77e6ff;box-shadow:0 0 10px #4edfff80;transition:width .16s ease;border-radius:inherit}
+.prepReceipt{text-align:center;font:700 11px/18px system-ui;color:#a4dae6;letter-spacing:.09em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prepDraft .v110Symbols{height:32px;overflow-x:auto;justify-content:safe center;scrollbar-width:none}
+.prepDraft .v110OwnedSymbol{flex:none}
+.prepDraft .v130DraftCards{height:260px;box-sizing:border-box;padding:10px 3px 14px;align-items:stretch;grid-template-columns:repeat(var(--draft-count),minmax(0,1fr))}
+.prepDraft .v110DraftCard{min-width:0;height:100%;box-sizing:border-box;animation:prepEnter .12s ease-out}
+.prepDraft .v130PickFace{padding-bottom:36px;overflow-wrap:anywhere;touch-action:manipulation}
+.prepDraft .v130PickFace:focus-visible{outline:2px solid #adf5ff;border-radius:inherit}
+.prepDraft .v130PickFace>p{font-size:12px;margin:8px 0 0;min-height:0}
+.prepDraft .v110DraftTool{min-height:42px;touch-action:manipulation}
+.prepDraft .v121AutoDraft{color:#9beaff;border-color:#356378}
+.prepLeaving .v110DraftCard{animation:prepOut .135s ease-in both}
+.prepLeaving .prepSelected{animation:prepConfirm .135s ease-out both;outline:2px solid #b3f6ff}
+.prepReady .prepCount,.prepLeaving .prepReceipt{color:#92ffe2}
+.prepReady .prepTrack i{background:#92ffe2}
+.prepReady .v110DraftCard{animation:none;opacity:.45}
+.prepReady .prepSelected{opacity:1}
+@keyframes prepEnter{from{opacity:.25;translate:0 7px}}
+@keyframes prepOut{to{opacity:.18;translate:0 -6px}}
+@keyframes prepConfirm{50%{filter:brightness(1.45);translate:0 -4px}to{opacity:.7}}
+@media(max-width:640px){
+ .prepDraft .v110CardTop{gap:3px}
+ .prepDraft .v110CardTop em{font-size:10px;letter-spacing:.04em;white-space:nowrap}
+ .prepDraft .v130PickFace>p{font-size:11px}
+ .prepDraft .v130PickFace>small{font-size:9px;letter-spacing:.04em}
+ .prepDraft .v130PickFace>b{font-size:12px}
+}
+@media(max-width:360px){
+ .prepDraft .v110CardTop i{font-size:17px}
+ .prepDraft .v110CardTop em{font-size:9px}
+ .prepDraft .v130PickFace{padding:10px 5px 36px}
+ .prepDraft .v130PickFace>p{font-size:10px}
+}
+@media(max-height:540px){
+ #cards.v110Show:has(.prepDraft){align-items:safe center;padding-block:8px}
+ .prepDraft{gap:4px}
+ .prepDraft .v130DraftCards{height:225px}
+}
+@media(prefers-reduced-motion:reduce){
+ .prepDraft *{animation:none!important;transition:none!important}
+}
