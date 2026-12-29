@@ -22,7 +22,7 @@ AP.v96Confirm=function({title,body,action='CONFIRM',danger=false,onConfirm}){
   document.body.append(o);requestAnimationFrame(()=>o.classList.add('show'));
   const close=()=>{o.classList.remove('show');setTimeout(()=>o.remove(),160)};
   o.querySelector('[data-cancel]').onclick=close;
-  o.querySelector('[data-confirm]').onclick=()=>{close();onConfirm?.()};
+  o.querySelector('[data-confirm]').onclick=()=>{o.querySelector('[data-confirm]').disabled=true;close();onConfirm?.()};
 };
 
 AP.slots=function(){
@@ -35,18 +35,26 @@ AP.slots=function(){
   const root=app.querySelector('.v96Slots'),list=root.querySelector('.v96SlotList');
   root.querySelector('[data-back]').onclick=()=>this.main();
   for(let i=1;i<=3;i++){
-    const s=R.getSlot?.(i),card=document.createElement('article');card.className='v96Slot '+(s?'occupied':'empty')+(Number(all.last)===i&&s?' last':'');
-    if(s){
+    const s=all.slots[i],card=document.createElement('article');card.className='v96Slot '+(s?'occupied':'empty')+(Number(all.last)===i&&s?' last':'');
+    if(all.locked.includes(String(i))){
+      card.className='v96Slot protected';
+      card.innerHTML='<div><small>SLOT 0'+i+'</small><h2>RECORD PROTECTED</h2><p>Cannot read this record. Export the archive before recovery.</p></div>';
+    }else if(s){
       const hull=R.HULLS?.[s.hull]?.name||'Flagship',rec=s.records||{};
       card.innerHTML=`<div class="v96SlotHead"><span><small>SLOT 0${i}${Number(all.last)===i?' // LAST USED':''}</small><h2>${esc(s.shipName||'WAYFARER')}</h2><b>${esc(hull.toUpperCase())}</b></span><i>◈ ${rec.wave||0}</i></div><div class="v96SlotStats"><span><small>BEST WAVE</small><b>${rec.wave||0}</b></span><span><small>BOSSES</small><b>${rec.bosses||0}</b></span><span><small>SALVAGE</small><b>▰ ${fmt(s.salvage||0)}</b></span><span><small>RUNS</small><b>${rec.runs||0}</b></span></div><div class="v96SlotActions"><button class="primary" data-load>▶ LOAD</button><button data-overwrite>OVERWRITE</button><button class="danger" data-delete>DELETE</button></div>`;
-      card.querySelector('[data-load]').onclick=()=>{this.s=R.getSlot(i);R.audio.master=this.s?.settings?.audio??1;this.station('ship')};
-      card.querySelector('[data-overwrite]').onclick=()=>this.v96Confirm({title:`OVERWRITE SLOT 0${i}?`,body:'This replaces the existing flagship and all permanent progression in this slot.',action:'OVERWRITE',danger:true,onConfirm:()=>{this.s=R.newSave(i);R.audio.master=this.s.settings?.audio??1;this.station('ship')}});
-      card.querySelector('[data-delete]').onclick=()=>this.v96Confirm({title:`DELETE SLOT 0${i}?`,body:'This permanently deletes this flagship record. This cannot be undone.',action:'DELETE',danger:true,onConfirm:()=>{const a=R.loadAll();delete a.slots[i];if(Number(a.last)===i){const left=Object.keys(a.slots||{}).map(Number).sort((a,b)=>a-b);a.last=left[0]||1}localStorage.setItem('sr_mobile_v2',JSON.stringify(a));this.slots()}});
+      card.querySelector('[data-load]').onclick=()=>{this.s=R.getSlot(i);if(!this.s)return this.slots();R.audio.master=this.s?.settings?.audio??1;this.station('ship')};
+      card.querySelector('[data-overwrite]').onclick=()=>this.v96Confirm({title:`OVERWRITE SLOT 0${i}?`,body:'This replaces the existing flagship and all permanent progression in this slot.',action:'OVERWRITE',danger:true,onConfirm:()=>{this.s=R.newSave(i,'replace');if(!this.s)return this.slots();R.audio.master=this.s.settings?.audio??1;this.station('ship')}});
+      card.querySelector('[data-delete]').onclick=()=>this.v96Confirm({title:`DELETE SLOT 0${i}?`,body:'This permanently deletes this flagship record. This cannot be undone.',action:'DELETE',danger:true,onConfirm:()=>{R.deleteSlot(i);this.slots()}});
     }else{
       card.innerHTML=`<div class="v96EmptyMark">◇</div><div><small>SLOT 0${i}</small><h2>EMPTY RECORD</h2><p>Commission a new Starfighter and begin a fresh flagship record.</p></div><button class="primary" data-new>＋ NEW FLAGSHIP</button>`;
-      card.querySelector('[data-new]').onclick=()=>{this.s=R.newSave(i);R.audio.master=this.s.settings?.audio??1;this.station('ship')};
+      card.querySelector('[data-new]').onclick=()=>{this.s=R.newSave(i);if(!this.s)return this.slots();R.audio.master=this.s.settings?.audio??1;this.station('ship')};
     }
     list.append(card);
+  }
+  if(all.locked.length){
+    root.querySelector('footer').innerHTML='<button data-raw>EXPORT ARCHIVE</button><button data-prev>EXPORT BACKUP</button>';
+    root.querySelector('[data-raw]').onclick=()=>R.exportArchive();
+    root.querySelector('[data-prev]').onclick=()=>R.exportPrevious();
   }
   requestAnimationFrame(()=>root.classList.add('show'));
 };

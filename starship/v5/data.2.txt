@@ -8,8 +8,7 @@
 
   const PREF='sr_global_prefs_v1';
   R.loadPrefs=()=>{try{return Object.assign({audio:1,packs:[]},JSON.parse(localStorage.getItem(PREF))||{})}catch{return{audio:1,packs:[]}}};
-  R.savePrefs=p=>localStorage.setItem(PREF,JSON.stringify(p));
-  const KEY='sr_mobile_v2';
+  R.savePrefs=p=>{try{localStorage.setItem(PREF,JSON.stringify(p))}catch{R.app?.deny?.('PREFERENCES NOT SAVED')}};
   const oldRole=p=>{const m={0:['pilot','Ace'],1:['gunner','Kinetic'],2:['engineer','Damage Control'],3:['engineer','Reactor Systems'],4:['engineer','Shield Systems'],5:['engineer','Drone Systems'],6:['pilot','Interceptor'],7:['tactical','Targeting'],8:['engineer','Electronic Warfare'],9:['engineer','Damage Control'],10:['command','Logistics'],11:['command','Crew']};return m[p]||['engineer','Damage Control']};
   R.migrate=s=>{
     if(!s)return s;
@@ -22,7 +21,7 @@
     s.crew=s.crew.map(c=>{if(c.role)return c;const [role,specialty]=oldRole(c.profession);return Object.assign({},c,{role,specialty,id:c.id||uid('crew')})});
     if(!s.crew.some(c=>c.role==='pilot')){let c=R.makeCrew('pilot','Ace');c.assigned=true;s.crew.unshift(c)}
     if(!s.crew.some(c=>c.role==='gunner')){let c=R.makeCrew('gunner','Kinetic');c.assigned=true;s.crew.push(c)}
-    s.weapons=(s.weapons||['weapon.autocannon','weapon.pulse']).map(w=>typeof w==='string'?w:(w.type||w.id)).filter(id=>R.WEAPONS.some(w=>w.id===id));
+    s.weapons=(s.weapons||['weapon.autocannon','weapon.pulse']).map(w=>typeof w==='string'?w:(w?.type||w?.id)).filter(id=>R.WEAPONS.some(w=>w.id===id));
     s.weaponStock=s.weaponStock||{};for(const id of (s.unlockedW||[]))s.weaponStock[id]=Math.max(s.weaponStock[id]||0,1);for(const id of s.weapons)s.weaponStock[id]=Math.max(s.weaponStock[id]||0,s.weapons.filter(x=>x===id).length);if(!Object.keys(s.weaponStock).length){s.weaponStock['weapon.autocannon']=1;s.weaponStock['weapon.pulse']=1}
     s.tactical=(s.tactical||s.actives||['active.0']).filter(id=>R.TACTICAL.some(a=>a.id===id));s.actives=s.tactical;
     s.tacticalStock=s.tacticalStock||{};for(const id of (s.unlockedA||[]))s.tacticalStock[id]=1;for(const id of s.tactical)s.tacticalStock[id]=1;if(!Object.keys(s.tacticalStock).length)s.tacticalStock['active.0']=1;
@@ -30,4 +29,3 @@
     s.supports=(s.supports||[]).filter(id=>R.SUPPORTS.some(d=>d.id===id));s.supportStock=s.supportStock||{};for(const id of (s.ownedSupports||[]))s.supportStock[id]=Math.max(s.supportStock[id]||0,1);for(const id of s.supports)s.supportStock[id]=Math.max(s.supportStock[id]||0,s.supports.filter(x=>x===id).length);
     s.settings=s.settings||{};s.packs=s.packs||[];s.version=R.VERSION;return s
   };
-  R.loadAll=()=>{try{let a=JSON.parse(localStorage.getItem(KEY))||{slots:{},last:1};for(const k of Object.keys(a.slots||{

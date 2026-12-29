@@ -72,15 +72,20 @@ GP.enemyDie=function(e){
 };
 
 // Add a compact run-Module shelf to the existing Galactic Engineer Refit UI.
-const engineer121=GP.v93ShowEngineerTrader;
-if(engineer121)GP.v93ShowEngineerTrader=function(...args){
- const out=engineer121.apply(this,args);requestAnimationFrame(()=>{
-   const root=document.querySelector('#engineerTrader .v110RefitCard');if(!root||root.querySelector('.v130EngineerModules'))return;
-   const slots=X.ensure(this).modules.length;if(slots>=X.CONFIG.moduleSlots)return;
-   const pool=X.MODULES.filter(m=>!X.hasModule(this,m.id)),picks=[];while(pool.length&&picks.length<2)picks.push(pool.splice(Math.random()*pool.length|0,1)[0]);if(!picks.length)return;
-   const fee=Math.round(700+(this.wave||0)*55),sec=E('section','v130EngineerModules');sec.innerHTML=`<small>RUN MODULES · ${slots}/${X.CONFIG.moduleSlots}</small><div class="v130EngineerModuleRow"></div>`;const row=sec.querySelector('.v130EngineerModuleRow');
-   for(const m of picks){const b=E('button','v130ModuleOffer');b.style.setProperty('--accent',X.color(m.aspect));b.innerHTML=`<i>${esc(m.icon)}</i><span><b>${esc(m.name)}</b><small>${esc(m.desc)}</small></span><strong>▰ ${fee}</strong>`;b.onclick=()=>{if(X.ensure(this).modules.length>=X.CONFIG.moduleSlots)return this.app?.deny?.('MODULE BAY FULL');if(this.salvage<fee)return this.app?.deny?.('NEED SALVAGE');this.salvage-=fee;if(X.addModule(this,m.id,'ENGINEER MODULE')){b.disabled=true;b.classList.add('installed');b.querySelector('strong').textContent='INSTALLED'}};row.append(b)}
-   sec.append(row);const skip=root.querySelector('[data-skip]');if(skip)root.insertBefore(sec,skip);else root.append(sec);
- });return out;
+V.appendEngineerModules=(g,root,purchase)=>{
+ const slots=X.ensure(g).modules.length;if(slots>=X.CONFIG.moduleSlots)return;
+ const pool=X.MODULES.filter(m=>!X.hasModule(g,m.id)),fee=Math.round(700+(g.wave||0)*55);
+ if(!pool.length)return;
+ const sec=E('section','v130EngineerModules');
+ sec.innerHTML=`<small>RUN MODULES · ${slots}/${X.CONFIG.moduleSlots}</small><div class="v130EngineerModuleRow"></div>`;
+ const row=sec.lastElementChild;
+ for(let i=0;i<2&&pool.length;i++){
+   const [m]=pool.splice(Math.random()*pool.length|0,1),b=E('button','v130ModuleOffer');
+   b.style.setProperty('--accent',X.color(m.aspect));
+   b.innerHTML=`<i>${esc(m.icon)}</i><span><b>${esc(m.name)}</b><small>${esc(m.desc)}</small></span><strong>▰ ${fee}</strong>`;
+   b.onclick=()=>purchase(fee,()=>X.addModule(g,m.id,'ENGINEER MODULE'));
+   row.append(b);
+ }
+ root.insertBefore(sec,root.querySelector('[data-skip]'));
 };
 })();

@@ -1,5 +1,5 @@
 (async()=>{
-  const V='13.2.0';
+  const V='13.3.0';
   const base='./v5/',v6='./v6/',v7='./v7/',v8='./v8/',v9='./v9/',v10='./v10/',v11='./v11/',v12='./v12/';
   const text=async url=>{const r=await fetch(url+'?v='+V,{cache:'no-store'});if(!r.ok)throw new Error('LOAD '+url);return r.text()};
   const join=async(root,name,count)=>{let out='';for(let i=0;i<count;i++)out+=await text(root+name+'.'+i+'.txt');return out};
@@ -7,6 +7,7 @@
   try{
     const baseStyle=document.createElement('style');baseStyle.textContent=await ungzip(base,'style',1);document.head.append(baseStyle);
     (0,eval)(await join(base,'data',4));
+    (0,eval)(await text('./save-store.js'));
     window.SR.VERSION='1.3.0';
     (0,eval)(await ungzip(base,'combat',3));
     (0,eval)(await ungzip(base,'ui',2));
@@ -84,8 +85,8 @@
     (0,eval)(await text(v12+'checkpoints.js'));
     (0,eval)(await text(v12+'fleet.js'));
     (0,eval)(await text(v12+'ui.js'));
-    window.SR.VERSION='1.3.2';
-    if(window.SR.app?.s){window.SR.app.s=window.SR.migrate(window.SR.app.s);window.SR.app.s.version='1.3.2';try{window.SR.save(window.SR.app.s)}catch{}}
+    window.SR.VERSION='1.3.3';
+    if(window.SR.app?.s){window.SR.app.s=window.SR.migrate(window.SR.app.s);window.SR.app.s.version='1.3.3';try{window.SR.save(window.SR.app.s)}catch{}}
     if(document.readyState!=='loading'&&window.SR?.App&&!window.SR.app)window.SR.app=new window.SR.App();
     window.SR.V10?.syncVersionLabel?.();
     const finishBoot=()=>window.StarshipBoot?.ready();
@@ -93,6 +94,6 @@
   }catch(e){
     console.error(e);
     if(window.StarshipBoot?.fail)window.StarshipBoot.fail(e);
-    else document.body.innerHTML='<main style="font-family:system-ui;background:#02050a;color:#eaf5fb;min-height:100vh;padding:40px 20px"><h2>LoE: Starship Survivor</h2><p>v1.3.2 failed to load. Refresh once. If it persists, report LOAD ERROR V1.3.2.</p><pre style="white-space:pre-wrap;color:#ff9aaa">'+String(e.message||e)+'</pre></main>';
+    else document.body.innerHTML='<main style="font-family:system-ui;background:#02050a;color:#eaf5fb;min-height:100vh;padding:40px 20px"><h2>LoE: Starship Survivor</h2><p>v1.3.3 failed to load. Refresh once. If it persists, report LOAD ERROR V1.3.3.</p><pre style="white-space:pre-wrap;color:#ff9aaa">'+String(e.message||e)+'</pre></main>';
   }
 })();

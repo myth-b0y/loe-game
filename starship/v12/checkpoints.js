@@ -17,7 +17,9 @@ V.startPrep=g=>{
 
 const start130=AP.startAtCheckpoint;
 AP.startAtCheckpoint=function(w){
- this.s=R.migrate(this.s);w=P.normalizeCheckpointValue(w)||1;R.save(this.s);
+ this.s=R.migrate(this.s);w=P.normalizeCheckpointValue(w)||1;
+ if(R.stationReadiness(this.s).some(issue=>issue.critical))return this.station('crew');
+ if(!R.save(this.s))return;
  const g=new R.Game(this,this.s);R.game=g;g.startCheckpoint=w;g.wave=Math.max(0,w-1);g.count=999;g.sectorMap={};
  const target=P.standardLevelForWave(w),prep=Math.max(0,target-1);
  if(prep){
@@ -28,38 +30,47 @@ AP.startAtCheckpoint=function(w){
  return g;
 };
 
-function makeSheet(app,cps){
- const sh=E('div','launchSheet v131LaunchSheet'),card=E('div','launchCard v131LaunchCard');
- card.innerHTML='<small>LAUNCH CHECKPOINT</small><h2>SELECT START WAVE</h2><p>Select an unlocked sector entry, then launch.</p>';
- const grid=E('div','checkpointGrid v131CheckpointGrid');for(const w of cps){const b=E('button','btn',`WAVE ${w}`);b.dataset.wave=String(w);grid.append(b)}
- const foot=E('div','v131LaunchActions'),cancel=E('button','btn quiet','CANCEL'),go=E('button','btn primary v131LaunchConfirm','▶ LAUNCH');
- cancel.onclick=()=>sh.remove();foot.append(cancel,go);card.append(grid,foot);sh.append(card);document.body.append(sh);return sh;
-}
-function patchSheet(app,sh){
- if(!sh||sh._v131Patched)return;sh._v131Patched=true;
- const card=sh.querySelector('.launchCard'),grid=sh.querySelector('.checkpointGrid');if(!card||!grid)return;
- const oldActions=[...card.children].filter(x=>x.tagName==='BUTTON');for(const b of oldActions)b.remove();
- const h=card.querySelector('h2');if(h)h.textContent='SELECT START WAVE';
- const p=card.querySelector('p');if(p)p.textContent='Select an unlocked sector entry, then launch.';
- const buttons=[...grid.querySelectorAll('button')],waves=buttons.map(b=>P.normalizeCheckpointValue((b.textContent.match(/\d+/)||[])[0])).filter(Boolean);
- let selected=waves.includes(1)?1:(waves[0]||1);
- const paint=()=>buttons.forEach(b=>{const w=P.normalizeCheckpointValue((b.textContent.match(/\d+/)||[])[0]);b.dataset.wave=String(w||1);b.classList.toggle('primary',w===selected);b.classList.toggle('v131Selected',w===selected);b.setAttribute('aria-pressed',w===selected?'true':'false');b.onclick=()=>{selected=w||1;paint()}});
- paint();
- let actions=card.querySelector('.v131LaunchActions');if(!actions){actions=E('div','v131LaunchActions');card.append(actions)}
- actions.innerHTML='';
- const cancel=E('button','btn quiet','CANCEL'),go=E('button','btn primary v131LaunchConfirm','▶ LAUNCH');
- cancel.onclick=()=>sh.remove();go.onclick=()=>{const w=selected;sh.remove();app.startAtCheckpoint(w)};
- actions.append(cancel,go);
-}
-const launch130=AP.launch;
-AP.launch=function(...args){
- this.s=R.migrate(this.s);R.save(this.s);
- const hadOwn=Object.prototype.hasOwnProperty.call(this,'startAtCheckpoint'),own=this.startAtCheckpoint;let intercepted=null,out;
- this.startAtCheckpoint=w=>{intercepted=P.normalizeCheckpointValue(w)||1};
- try{out=launch130.apply(this,args)}finally{if(hadOwn)this.startAtCheckpoint=own;else delete this.startAtCheckpoint}
- let sh=document.querySelector('.launchSheet');
- if(intercepted!=null&&!sh){const cps=[...new Set(this.s.checkpoints||[1])].map(P.normalizeCheckpointValue).filter(Boolean).sort((a,b)=>a-b);sh=makeSheet(this,cps)}
- if(sh)patchSheet(this,sh);return out;
+// One native modal owns selection and confirmation, even with only wave 1.
+AP.launch=function(){
+ if(document.querySelector('.launchSheet')||!this.s||document.body.classList.contains('combat'))return;
+ this.s=R.migrate(this.s);
+ const issues=R.stationReadiness(this.s),critical=issues.find(x=>x.critical);
+ if(critical){this.deny?.(critical.msg);return this.station(critical.tab)}
+ const unarmed=issues.find(x=>x.unarmed),opener=document.querySelector('#v95StationFoot .launch');
+ const sh=E('dialog','launchSheet v131LaunchSheet'),card=E('div','launchCard v131LaunchCard');
+ sh.setAttribute('aria-labelledby','launchTitle');
+ card.innerHTML='<small>LAUNCH CHECKPOINT</small><h2 id="launchTitle">SELECT START WAVE</h2>';
+ const grid=E('div','checkpointGrid v131CheckpointGrid'),actions=E('div','v131LaunchActions');
+ const cancel=E('button','btn quiet','CANCEL'),go=E('button','btn primary v131LaunchConfirm');
+ let selected=1;
+ const paint=()=>{
+   for(const b of grid.children){
+     const active=Number(b.dataset.wave)===selected;
+     b.classList.toggle('primary',active);b.classList.toggle('v131Selected',active);
+     b.setAttribute('aria-pressed',String(active));
+   }
+   go.textContent='▶ LAUNCH · '+selected;
+ };
+ for(const w of this.s.checkpoints){
+   const b=E('button','btn','WAVE '+w);b.dataset.wave=String(w);
+   b.onclick=()=>{selected=w;paint()};grid.append(b);
+ }
+ const close=()=>{sh.close();sh.remove();opener?.focus({preventScroll:true})};
+ sh.oncancel=e=>{e.preventDefault();close()};cancel.onclick=close;
+ if(unarmed){
+   const label=E('label','launchOverride'),check=E('input');check.type='checkbox';
+   label.append(check,'Launch without operational guns');card.append(label);
+   go.disabled=true;check.onchange=()=>{go.disabled=!check.checked};
+ }
+ go.onclick=()=>{
+   if(!sh.open||go.disabled||!this.s.checkpoints.includes(selected))return;
+   const now=R.stationReadiness(this.s);
+   close();
+   if(now.some(x=>x.critical))return this.station('crew');
+   if(!unarmed&&now.some(x=>x.unarmed))return this.launch();
+   this.startAtCheckpoint(selected);
+ };
+ paint();actions.append(cancel,go);card.append(grid,actions);sh.append(card);document.body.append(sh);sh.showModal();
 };
 
 const enemyDie130=GP.enemyDie;

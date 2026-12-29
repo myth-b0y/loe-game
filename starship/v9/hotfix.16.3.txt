@@ -4,9 +4,33 @@ AP.listSupports=function(c){this.s=R.migrate(this.s);const s=this.s,cap=R.founda
 // ---------------------------------------------------------------------------
 // LAUNCH READINESS + checkpoint compensation.
 // ---------------------------------------------------------------------------
-const readiness=s=>{const a=[];if(!hasHelm(s))a.push({critical:true,msg:'NO FLAGSHIP PILOT'});if(R.foundationWeaponCapacity(s)<=0)a.push({critical:false,msg:'NO FIRE CONTROL GUNNER'});if(droneIds(s).length&&!hasDroneOperator(s))a.push({critical:false,msg:'DRONES UNSTAFFED'});supportIds(s).forEach((id,i)=>{if(!supportReady(s,i))a.push({critical:false,msg:`SUPPORT ${i+1} UNCREWED`})});if(mounts(s).filter(Boolean).length>R.foundationWeaponCapacity(s))a.push({critical:false,msg:'SOME GUNS INACTIVE'});return a};
+const readiness=R.stationReadiness=s=>{
+  const a=[],guns=mounts(s).filter(Boolean),cap=R.foundationWeaponCapacity(s);
+  if(!hasHelm(s))a.push({critical:true,msg:'NO FLAGSHIP PILOT',tab:'crew'});
+  if(!cap)a.push({unarmed:true,msg:'NO FIRE CONTROL GUNNER',tab:'crew'});
+  else if(!guns.slice(0,cap).some(id=>R.WEAPONS.some(w=>w.id===id&&w.family)))a.push({unarmed:true,msg:'NO WEAPONS MOUNTED',tab:'arsenal'});
+  else if(guns.length>cap)a.push({msg:'SOME GUNS INACTIVE',tab:'crew'});
+  if(droneIds(s).length&&!hasDroneOperator(s))a.push({msg:'DRONES UNSTAFFED',tab:'crew'});
+  supportIds(s).forEach((id,i)=>{if(!supportReady(s,i))a.push({msg:'SUPPORT '+(i+1)+' UNCREWED',tab:'crew'})});
+  return a;
+};
 const station16=AP.station;
-AP.station=function(...args){const out=station16.apply(this,args);requestAnimationFrame(()=>{if(!this.s||document.body.classList.contains('combat'))return;const foot=$('.foot'),old=$('#v99Ready');old?.remove();if(!foot)return;const rs=readiness(this.s),d=E('button','v99Ready '+(rs.length?'warn':'ok'));d.id='v99Ready';d.innerHTML=rs.length?`<b>⚠ ${rs.length} CONFIG</b><small>${esc(rs[0].msg)}</small>`:'<b>✓ READY</b><small>FLAGSHIP CONFIGURATION VALID</small>';d.onclick=()=>this.station('crew');foot.parentNode.insertBefore(d,foot)});return out};
+AP.station=function(...args){
+  if(args[0]==='research')args[0]='rd';
+  const out=station16.apply(this,args);
+  requestAnimationFrame(()=>{
+    const foot=$('#v95StationFoot');
+    if(!foot||!this.s||document.body.classList.contains('combat'))return;
+    $('#v99Ready')?.remove();
+    const issues=readiness(this.s),first=issues[0],d=E('button','v99Ready '+(first?'warn':'ok'));
+    d.id='v99Ready';
+    d.innerHTML=first?`<b>⚠ ${esc(first.msg)}</b><small>${first.tab.toUpperCase()} ›</small>`:'<b>✓ READY</b><small>FLAGSHIP CONFIGURATION VALID</small>';
+    if(first)d.onclick=()=>this.station(first.tab);
+    else d.disabled=true;
+    foot.prepend(d);
+  });
+  return out;
+};
 const launch16=AP.launch;
 AP.launch=function(...args){this.s=R.migrate(this.s);const crit=readiness(this.s).find(x=>x.critical);if(crit){this.deny?.(crit.msg);return this.station('crew')}R.save(this.s);return launch16.apply(this,args)};
 const startCheckpoint16=AP.startAtCheckpoint;

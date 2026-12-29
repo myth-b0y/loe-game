@@ -1,4 +1,4 @@
-name: v1.3.1 Card Validation
+name: v1.3.3 Game Validation
 
 on:
   push:
@@ -8,8 +8,12 @@ on:
       - feature/v121-ai-shields
       - feature/v130-run-depth
       - feature/v131-fleet-checkpoints
+      - feature/v133-station-fixes
   pull_request:
     paths:
+      - 'starship/v5/**'
+      - 'starship/v9/**'
+      - 'starship/save-store.js'
       - 'starship/v10/**'
       - 'starship/v11/**'
       - 'starship/v12/**'
@@ -22,6 +26,8 @@ on:
       - 'scripts/test-v121-ai-shields.cjs'
       - 'scripts/test-v130-run-depth.cjs'
       - 'scripts/test-v131-fleet-checkpoints.cjs'
+      - 'scripts/test-v133-store.cjs'
+      - 'scripts/browser/v133.cjs'
       - '.github/workflows/v110-card-validation.yml'
 
 jobs:
@@ -39,6 +45,7 @@ jobs:
             node --check "$f"
           done
           node --check starship/loader-v9.js
+          node --check starship/save-store.js
           node --check scripts/test-v130-run-depth.cjs
           node --check scripts/test-v131-fleet-checkpoints.cjs
       - name: Validate card catalog and draft gating
@@ -55,3 +62,10 @@ jobs:
         run: node scripts/test-v130-run-depth.cjs
       - name: Validate v1.3.1 fleet doctrine and checkpoint launch
         run: node scripts/test-v131-fleet-checkpoints.cjs
+      - name: Validate save isolation and failed writes
+        run: node scripts/test-v133-store.cjs
+      - name: Exercise Station and Engineer flows in Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright@1.61.0
+          npx playwright install --with-deps chromium
+          node scripts/browser/v133.cjs

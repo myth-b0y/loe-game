@@ -55,7 +55,7 @@ R.migrate=s=>{
 };
 
 const priorNew=R.newSave;
-if(priorNew)R.newSave=i=>{
+if(priorNew)R.newSave=(i,mode="new")=>{
   let s=priorNew(i);s=R.migrate(s);
   // Starter equipment is free, so a fresh save must not receive legacy conversion equity.
   if((s._v110WeaponRefund||0)>0)s.salvage=Math.max(0,(Number(s.salvage)||0)-s._v110WeaponRefund);
@@ -70,8 +70,7 @@ if(priorNew)R.newSave=i=>{
   for(const id of Object.keys(V.WEAPON_MIGRATION)){delete s.weaponInventory[id];delete s.weaponStock[id]}
   s.unlockedW=[...new Set([...(s.unlockedW||[]).map(mapId),'weapon.autocannon'])].filter(id=>(R.WEAPONS||[]).some(w=>w.id===id));
   s._v110WeaponMigration=1;s._v110WeaponRefund=0;s.saveSchema=V.SAVE_SCHEMA;s.version=V.VERSION;
-  try{R.save?.(s)}catch{}
-  return s;
+  return R.save?.(s,mode)===false?null:s;
 };
 
 V.migrateSave=R.migrate;

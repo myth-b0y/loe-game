@@ -5,7 +5,7 @@ const mounted=s=>(Array.isArray(s?.weaponMounts)?s.weaponMounts:(s?.weapons||[])
 const droneIds=s=>Array.isArray(s?.equippedDrones)?s.equippedDrones:(s?.drones||[]);
 const supportIds=s=>Array.isArray(s?.equippedSupports)?s.equippedSupports:(s?.supports||[]);
 const roleOf=c=>String(c?.role||'').toLowerCase()||({0:'pilot',1:'gunner',5:'engineer'}[Number(c?.profession)]||'');
-const hasDroneOperator=s=>(s?.crew||[]).some(c=>c?.assigned&&((roleOf(c)==='engineer'&&c.specialty==='Drone Systems')||Number(c?.profession)===5));
+const hasDroneOperator=s=>(s?.crew||[]).some(c=>c?.assigned&&roleOf(c)==='engineer'&&(c.assignment?c.assignment==='drone':c.specialty==='Drone Systems'||Number(c.profession)===5));
 const supportStaffed=(s,i,def)=>{const crew=s?.crew||[],p=crew.some(c=>c.assignment===`support:${i}:pilot`&&roleOf(c)==='pilot'),g=(def?.crewReq||1)<2||crew.some(c=>c.assignment===`support:${i}:gunner`&&roleOf(c)==='gunner');return p&&g};
 const finiteOr=(value,fallback)=>Number.isFinite(Number(value))?Math.max(0,Number(value)):fallback;
 

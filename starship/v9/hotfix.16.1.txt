@@ -15,7 +15,7 @@
 };
 
 const new16=R.newSave;
-R.newSave=i=>{const s=R.migrate(new16(i));s.saveSchema=SAVE_SCHEMA;s.hull=0;s.quarters=2;s.systems=Object.assign({},s.systems,{fireControl:1,droneBay:0,hangar:0});s.foundationRD={fire:0,drones:0,flight:0,tactical:0,engineering:0,operations:0};normalizeCrew(s);let helm=false,gun=false;for(const c of s.crew){if(roleOf(c)==='pilot'&&!helm){c.assignment='helm';c.assigned=true;helm=true}else if(roleOf(c)==='gunner'&&!gun){c.assignment='fire';c.assigned=true;gun=true}else{c.assignment='reserve';c.assigned=false}}R.save(s);return s};
+R.newSave=i=>{const s=R.migrate(new16(i));s.saveSchema=SAVE_SCHEMA;s.hull=0;s.quarters=2;s.systems=Object.assign({},s.systems,{fireControl:1,droneBay:0,hangar:0});s.foundationRD={fire:0,drones:0,flight:0,tactical:0,engineering:0,operations:0};normalizeCrew(s);let helm=false,gun=false;for(const c of s.crew){if(roleOf(c)==='pilot'&&!helm){c.assignment='helm';c.assigned=true;helm=true}else if(roleOf(c)==='gunner'&&!gun){c.assignment='fire';c.assigned=true;gun=true}else{c.assignment='reserve';c.assigned=false}}return s};
 
 AP.weaponCapacity=function(){return R.foundationWeaponCapacity(this.s)};
 AP.droneCapacity=function(){return R.foundationDroneCapacity(this.s,true)};

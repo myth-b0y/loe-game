@@ -56,3 +56,40 @@
 @media(prefers-reduced-motion:reduce){
  .prepDraft *{animation:none!important;transition:none!important}
 }
+
+/* Station and combat sheets share the available viewport with device insets. */
+body.v95StationShell #v95StationFoot #v99Ready{
+ width:100%;margin:0 0 6px;min-height:34px;pointer-events:auto;opacity:1;
+ background:#07151e;font-size:11px;gap:6px;box-sizing:border-box
+}
+#v95StationFoot #v99Ready.warn{color:#ffcb86;border-color:#a4713c}
+body.v95StationShell:has(.launchSheet,.mountSheet,.sheet,.v7Sheet,#v96Confirm,dialog[open],.modal.show) #v95StationFoot{display:none!important}
+dialog.v131LaunchSheet{
+ color:#e9f7ff;width:100%;height:100%;max-height:none;max-width:none;box-sizing:border-box;
+ margin:0;border:0;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom))
+}
+dialog.v131LaunchSheet::backdrop{background:#010509aa}
+.v131LaunchSheet .v131LaunchCard{display:flex;flex-direction:column;max-height:100%;min-width:0;overflow:hidden;box-sizing:border-box}
+.v131LaunchCard .v131CheckpointGrid{overflow-y:auto;overscroll-behavior:contain;min-height:0;padding:3px;margin:8px 0}
+.v131LaunchActions{flex-shrink:0;margin-top:0}
+.launchOverride{display:flex;align-items:center;gap:8px;padding:6px 0;color:#ffcd90;font-size:13px}
+.launchOverride input{width:20px;height:20px}
+.v131LaunchConfirm:disabled{opacity:.45}
+#engineerTrader.v110Refit .v110RefitCard{max-height:88dvh;overflow:auto;box-sizing:border-box;border-radius:16px}
+.v110RefitCard .v110RefitChoices{grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));font-size:11px}
+.v110RefitCard .v110RefitChoice{min-height:126px;height:auto;width:100%;padding:12px}
+.v110RefitCard [data-skip]{width:100%}
+.v96Slots footer button{background:#10212e;color:#cbf2ff;border:1px solid #37576a;padding:10px;border-radius:8px;font-size:10px}
+@media(max-height:500px){
+ body.v95StationShell #v95StationFoot{display:grid!important;grid-template-columns:1fr 1fr;gap:10px}
+ body.v95StationShell #v95StationFoot #v99Ready{margin:0}
+ .v131LaunchCard .btn{min-height:40px}
+ .v131LaunchCard>small{display:none}
+}
+.v96Slot.protected{display:block;border-color:#8f6939}
+.v96Slot.protected h2{color:#ffce8e;font-size:16px;margin:5px 0}
+.v96Slot.protected p{color:#bad0de;font-size:12px;margin:5px 0}
+.v99Research{scroll-margin-top:75px}
+.v99Research .v99TechPath span{font-size:10px;line-height:1.35;color:#95aabb}
+.v99Research .v99TechPath .next{color:#f1fbff}
+.v99Research .v99TechPath .done{color:#a1d6d0}

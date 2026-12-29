@@ -116,7 +116,7 @@ V.applyChoice=(g,q,opt={})=>{
  V.checkReady(g);R.audio?.play?.('level');
  // A successful pick stays committed regardless of the transition's return value.
  if(opt.prep)V.finishPrepStep(g,q);
- else V.closeDraft(g);
+ else if(!opt.refit)V.closeDraft(g);
  return true;
 };
 

@@ -29,7 +29,7 @@ const effectiveFlight=s=>clamp(Math.max(Number(s?.foundationRD?.flight)||0,legac
 const flightCap=rank=>[0,1,1,2,2,3,4][clamp(rank,0,6)]||0;
 const hullIndex=s=>clamp(s?.hull||0,0,6);
 const hullSupport=s=>Math.max(0,Number(R.HULLS?.[hullIndex(s)]?.supportCap)||0);
-const supportReq=d=>clamp(Number(d?.foundationFlightReq)||((Number(d?.rd)||1)*2),2,6);
+const supportReq=d=>d.foundationFlightReq??clamp((Number(d.rd)-1)*2,2,6);
 const supportIds=s=>Array.isArray(s?.equippedSupports)?s.equippedSupports:(Array.isArray(s?.supports)?s.supports:[]);
 const activeCrew=s=>(s?.crew||[]).filter(c=>c?.assignment&&c.assignment!=='reserve');
 const assignmentParts=a=>{const m=/^support:(\d+):(pilot|gunner)$/.exec(String(a||''));return m?{index:Number(m[1]),seat:m[2]}:null};
@@ -66,23 +66,50 @@ R.foundationSupportCapacity=s=>{
 };
 AP.supportCapacity=function(){return R.foundationSupportCapacity(this.s)};
 
-AP.tab_research=function(c){
+// Only sell ranks with an implemented benefit. Keep legacy ranks in the save.
+function researchPath(key){
+  const names=(items,n)=>items.filter(d=>d.rd===n).map(d=>d.name).join(' + ');
+  const hullFor=(field,n)=>R.HULLS.find(h=>h[field]>=n)?.name;
+  switch(key){
+    case 'fire':return [4,6,8,10,12].map(n=>n+' guns · '+hullFor('weapons',n));
+    case 'engineering':return [2,3,4,5,6].map(n=>'Level '+n+' · '+R.HULLS[n-1].name);
+    case 'drones':return [1,2,3,4,5,6].map(n=>[n===1?'Install Drone Bay':n+' racks',hullFor('droneCap',n),names(R.DRONES,n)].filter(Boolean).join(' · '));
+    case 'flight':return [1,2,3,4,5,6].map(n=>{
+      const cap=flightCap(n),parts=[];
+      if(cap>flightCap(n-1))parts.push(n===1?'Install Hangar':cap+' berths',hullFor('supportCap',cap));
+      const models=R.SUPPORTS.filter(d=>supportReq(d)===n);
+      if(models.length)parts.push(models.map(d=>d.name+' ('+(d.crewReq>=2?'pilot + gunner':'pilot')+')').join(' + '),R.HULLS[models[0].minHull].name);
+      return parts.join(' · ');
+    });
+    case 'tactical':return Array.from({length:Math.max(...R.TACTICAL.map(d=>d.rd))},(_,i)=>names(R.TACTICAL,i+1));
+    default:return [];
+  }
+}
+AP.tab_rd=AP.tab_research=function(c){
   clearInterval(this._rdInterval);this.s=R.migrate(this.s);const s=this.s;
-  c.append(E('div','hint v99Hint','<span>◆ R&D</span><small>Research unlocks capability. Hardware installation and capacity live in Systems and the hull.</small>'));
-  for(const [key,t] of Object.entries(R.FOUNDATION_RD||{})){
-    const lvl=clamp(s.foundationRD?.[key]||0,0,6),next=lvl+1;
-    const p=E('div','panel v99Research '+(lvl>=6?'maxed':''));
-    const path=(t.milestones||[]).map((m,i)=>`<span class="${i<lvl?'done':i===lvl?'next':''}"><i>${i<lvl?'✓':i+1}</i>${esc(m)}</span>`).join('');
-    p.innerHTML=`<div class="v99RDHead"><i class="gearIcon">${t.icon||'◆'}</i><span><b>${esc(t.name)}</b><small>${esc(t.desc)}</small><strong>RANK ${lvl}/6</strong></span></div><div class="v99TechPath">${path}</div>`;
-    if(lvl>=6)p.append(E('i','ok','✓ COMPLETE'));
+  c.append(E('div','hint v99Hint','<span>◆ R&D</span><small>Research unlocks upgrades. Install hardware in Systems. Weapon models unlock by hull in Arsenal.</small>'));
+  for(const [key,t] of Object.entries(R.FOUNDATION_RD)){
+    const lvl=clamp(s.foundationRD[key],0,6),next=lvl+1,path=researchPath(key);
+    if(!path.length&&!lvl)continue;
+    const maxed=lvl>=path.length,p=E('div','panel v99Research '+(maxed?'maxed':''));
+    p.dataset.track=key;
+    const steps=path.map((m,i)=>`<span class="${i<lvl?'done':i===lvl?'next':''}"><i>${i<lvl?'✓':i+1}</i>${esc(m)}</span>`).join('');
+    const rank=lvl>path.length?'LEGACY RANK '+lvl:'RANK '+lvl+'/'+path.length;
+    const desc=path.length?t.desc:'Previous investment retained. No further upgrades available.';
+    p.innerHTML=`<div class="v99RDHead"><i class="gearIcon">${t.icon}</i><span><b>${esc(t.name)}</b><small>${esc(desc)}</small><strong>${rank}</strong></span></div><div class="v99TechPath">${steps}</div>`;
+    if(maxed)p.append(E('i','ok','✓ COMPLETE'));
     else{
-      const min=Math.min(6,Math.max(t.minHull||0,Math.floor((next-1)*.75))),needHull=Math.max(t.minHull||0,Math.min(6,min));
-      const cost=Number(t.cost?.[next])||0,cores=Number(t.cores?.[next])||0;
-      if(s.hull<needHull)p.append(E('em','lock',`🔒 ${esc(R.HULLS?.[needHull]?.name||'LARGER HULL')}`));
-      else p.append(B(`RESEARCH ${next}<small>▰ ${fmt(cost)}${cores?' · ◆ '+cores:''}</small>`,()=>{
-        if(s.salvage<cost||s.cores<cores)return this.deny?.('NEED RESOURCES');
-        s.salvage-=cost;s.cores-=cores;s.foundationRD[key]=next;
-        this.s=R.migrate(s);R.save(this.s);this.station('research');
+      const needHull=Math.max(t.minHull,Math.floor((next-1)*.75));
+      const cost=t.cost[next],cores=t.cores[next];
+      if(s.hull<needHull)p.append(E('em','lock','REQUIRES '+esc(R.HULLS[needHull].name)));
+      else p.append(B(`RESEARCH ${next}<small>▰ ${cost}${cores?' · ◆ '+cores:''}</small>`,()=>{
+        if(!p.isConnected||this.s!==s||s.foundationRD[key]!==lvl||s.hull<needHull)return;
+        if(!(s.salvage>=cost&&(s.cores??0)>=cores))return this.deny?.('NEED RESOURCES');
+        const updated=JSON.parse(JSON.stringify(s));
+        updated.salvage-=cost;updated.cores=(s.cores??0)-cores;updated.foundationRD[key]=next;
+        if(!R.save(updated))return;
+        this.s=updated;this.station('rd');
+        requestAnimationFrame(()=>document.querySelector('[data-track="'+key+'"]')?.scrollIntoView({block:'nearest'}));
       },'btn small primary'));
     }
     c.append(p);
